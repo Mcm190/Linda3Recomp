@@ -100,7 +100,7 @@ The game is made for 4:3 and stays that way unless you turn this on. It widens t
 ## What has been tested
 
 - Every one of the game's 413 areas has been visited by a tool that takes pictures of each room, and the movies have been played, to find drawing faults and crashes.
-- Played through: the start of scenario A, a battle lost and one won (with the enemy weakened for the test), saving to the memory card and loading it again, the options menu, 4K and full screen.
+- Played through: the openings of all three scenarios, the first town, a battle lost and one won (with the enemy weakened for the test), saving to the memory card and loading it again, the options menu, 4K and full screen.
 - The AppImage on Linux, and the Windows program under Proton. **It has not been tried on a real Windows PC yet**, and nobody has played it from start to end. If something goes wrong, please open an issue and add the files from the game folder's `logs`.
 
 **How static is it?** The game's code runs natively. The one exception is four instructions that the game itself writes into the console's interrupt handler while it runs; those are interpreted, about 0.01% of all instructions. The PlayStation's graphics, sound, CD and movie chips are hardware, not code, so PSXRecomp imitates them.
