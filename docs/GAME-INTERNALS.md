@@ -43,7 +43,11 @@ Used by `tools/tour.py`, which visits all of them.
 - 0x8004012C copies the block of the scenario group (0x800B9330: 0, 1 or 2) to 0x801E9F58, eight bytes an entry, and fills gaps from block 2.
 - Changing area is the task 0x8002F208: area at 0x800B9464, plus 0x800B9514, entrance at 0x800B94E4. Tasks are 16 bytes each from 0x801F1F28, their number
   is at 0x800B9180. The third word's lowest byte is a movie to play first (`_RInn.STR`).
-- The overworld maps are areas 0, 6, 12, 18, 22 and 26. The numbers between them are the same map in another season, chosen with 0x800B9514.
+- The overworld maps are areas 0, 6, 12, 18, 22, 26, 30, 36 and 42. The numbers between them are the same map in another season, chosen with 0x800B9514.
+  Other areas without camera rooms work the same way: 122 is 121 at night, for example.
 - Camera rooms: 750 entries of five bytes (area, left, top, right, bottom in tiles) at *0x800B903C. 0x80030060 finds the player's room, sets the camera's
   limits at 0x800B9244 and has both tile lists made again by writing impossible "previous" camera positions (0xF060, 0xE0C0) at 0x800C234C.
   Without that one of the two picture buffers keeps the old area's tiles, and the picture flickers between them.
+- Some camera rooms are not places: they hold the pictures of opening doors, on an otherwise empty map. The game never clears the screen, so a picture taken
+  there shows the last place under the doors. The map in memory is four layers of 64 x 64 tiles at *0x800B9430, wrapping around, loaded in pieces of 16 x 16.
+- Rain and snow on the overworld are tiles that change every few frames, so they repeat every 16 pixels.

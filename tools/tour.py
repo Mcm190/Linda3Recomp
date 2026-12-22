@@ -6,6 +6,7 @@
 Starts from a quick save made in the field, then has the game change area the way its own doors do (docs/GAME-INTERNALS.md, "Areas").
 Areas are numbered as in LINDA.MIC's index. The player is put into each of an area's camera rooms, and into several places of a large
 one. OUTDIR/AAA_N.png are the pictures, movies are MNN_SSS.png; OUTDIR/tour.jsonl has what happened: "flicker" is how much the picture jumped between frames that follow each other, "dark" a picture that is nearly black.
+"stores" are camera rooms that only hold spare pictures of doors: no player gets there, and they are left out.
 A copy that stops answering is started again. Needs Pillow and numpy.
 """
 import argparse, json, os, shutil, struct, subprocess, sys, threading, time
@@ -24,7 +25,7 @@ ROOMS, ROOM_COUNT, ROOM = 0x800B903C, 0x800B936C, 0x800B915C  # five bytes each:
 CAMERA, BOUNDS, FOLLOWED_X, FOLLOWED_Y, FOLLOWED = 0x800C2348, 0x800B9244, 0x800B8FC4, 0x800B8FCC, 0x800B951C
 PLACE_X, PLACE_Y = 0x800BC6C4, 0x800BC860  # of each person, in quarter tiles
 BLOCKS, BLOCKS_WAITING = 0x800BC0F8, 0x801FBC6C  # which 16 x 16 tile pieces of the map are in memory
-OVERWORLD = (0, 6, 12, 18, 22, 26)  # the numbers between are the same map in another season
+MAP = 0x800B9430  # four layers of 64 x 64 tiles, which wrap around
 MOVIES = [n for n in range(1, 25) if n != 23]
 
 
@@ -89,7 +90,7 @@ class Game:
             self.frames(5)
         number = area & 0xFF
         self.write(AREA_TABLE + number * 8, struct.pack("<HHI", entry[0], entry[1], entry[3]))
-        base = max(n for n in OVERWORLD if n <= number) if number < 30 else number
+        base = max(room[0] for room in self.rooms if room[0] <= number)  # one without rooms is the map before it in another season or state
         self.write(BLOCK, struct.pack("<I", area >> 8))
         count = self.word(TASK_COUNT)
         tasks = self.read(TASKS, count * 16)
@@ -113,6 +114,14 @@ class Game:
         view = [max(low, min(at, high - size)) for at, low, high, size in ((x * 16 - 0x98, limits[0], limits[2], 320), (y * 16 - 0x80, limits[1], limits[3], 240))]
         self.write(BLOCKS, b"\xff" * 32); self.write(BLOCKS_WAITING, bytes(16))
         self.write(CAMERA, struct.pack("<2h4H", *view, 0xF060, 0xF060, 0xE0C0, 0xE0C0))  # the last four have both tile lists made again
+
+    def empty(self):
+        """The share of the screen without any tile. The game never clears the screen, so old pictures stay there."""
+        at = self.word(MAP)
+        tiles = numpy.frombuffer(b"".join(self.read(at + i * 0x1000, 0x1000) for i in range(8)), "<u2").reshape(4, 64, 64)
+        x, y = (v >> 4 for v in struct.unpack("<2H", self.read(CAMERA, 4)))
+        seen = tiles[:, [(y + j) % 64 for j in range(15)]][:, :, [(x + i) % 64 for i in range(20)]]
+        return float((seen & 0xFFF0 == 0).all(0).mean())
 
     def busy(self): return struct.pack("<I", CHANGE_AREA) in [self.read(TASKS + i * 16, 4) for i in range(min(self.word(TASK_COUNT), 64))]
 
@@ -156,19 +165,26 @@ def visit(game, o, area, entry, note):
     rooms = [(None, None)] + [(i, p) for i, room in enumerate(game.rooms) if room[0] == base for p in places(room, o.places)]
     note.update(rooms=len({i for i, _ in rooms}) - 1, flicker=0.0, dark=0, worst=None)
     for n, (index, place) in enumerate(rooms):
-        if index is not None:
-            game.stand(index, *place)
-            game.frames(o.gap)
-        pictures = [game.shot(o.out / f"{area:03}.tmp.png") for _ in range(3)]
+        for again in range(4):  # the move can come while the game unpacks a piece of the map: only what stays is a fault
+            if index is not None:
+                game.stand(index, *place)
+                game.frames(o.gap)
+                if game.empty() > 0.05: break  # not a place: maps keep the pictures of their opening doors in such "rooms"
+            pictures = [game.shot(o.out / f"{area:03}.tmp.png") for _ in range(3)]
+            arrays = [numpy.asarray(p, dtype=numpy.int16) for p in pictures]
+            flicker = round(max(float(numpy.abs(a - b).mean()) for a, b in zip(arrays, arrays[1:])), 1)
+            if flicker < 10 or index is None: break
+            note["again"] = note.get("again", 0) + 1
+        if index is not None and game.empty() > 0.05: note.setdefault("stores", []).append(n); continue
         pictures[-1].save(o.out / f"{area:03}_{n:02}.png")
-        arrays = [numpy.asarray(p, dtype=numpy.int16) for p in pictures]
-        flicker = round(max(float(numpy.abs(a - b).mean()) for a, b in zip(arrays, arrays[1:])), 1)
         if n and flicker > note["flicker"]: note["flicker"], note["worst"] = flicker, n
         note["dark"] += bool(arrays[-1].mean() < 4)
         if (game.word(AREA) & 0xFFFF) != base or game.busy():  # the place is a door
             note.setdefault("doors", []).append(n)
+            game.frames(150)  # or a monster was there: show the fight
+            game.shot(o.out / f"{area:03}.tmp.png").save(o.out / f"{area:03}_{n:02}after.png")
             enter(game, o, area, entry, note)
-    note["pictures"] = len(rooms)
+    note["pictures"] = len(rooms) - len(note.get("stores", []))
 
 
 def watch(game, o, movie, areas, note):
