@@ -69,7 +69,7 @@ For developers; players will not need any of this. Linux, with a C and C++ compi
 
 1. Get [PSXRecomp](https://github.com/RetroPortingToolKit/psxrecomp) at `a6a2d6d3e8d397a3851fc019690ca9a6e6158b92`, with its submodules, as `psxrecomp/` in this folder, and run `git apply ../patches/psxrecomp-sprite-offset-wrap.patch` in it.
 2. `python3 tools/linda3disc.py extract YOUR.cue disc`, and put a `disc/linda3.cue` that names your `.bin` beside the files.
-3. Build PSXRecomp's `recompiler/`, then translate the game: `psxrecomp-game --config game.toml`, and the translation's own code: `python3 psxrecomp/tools/aot_overlay_pipeline.py static --profile aot/overlays.json --game-toml game.toml --disc disc/linda3.cue --recompiler PATH/TO/psxrecomp-game --work-dir WORK --out-dir generated --cps`
+3. Build PSXRecomp's `recompiler/`, then translate the game: `psxrecomp-game --config game.toml`, and the translation's own code: `python3 psxrecomp/tools/aot_overlay_pipeline.py static --profile aot/module.json --game-toml game.toml --disc disc/linda3.cue --recompiler PATH/TO/psxrecomp-game --work-dir WORK --out-dir generated --cps`
 4. `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --target psx-runtime`
 
 `python3 -m unittest discover -s tests` tests the disc tool. `tools/play.py`, `tools/menu_keys.py` and `tools/tour.py` run the built game and take pictures. [Design](docs/DESIGN.md) and [game internals](docs/GAME-INTERNALS.md) have the details.

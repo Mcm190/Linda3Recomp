@@ -1,0 +1,31 @@
+diff --git a/runtime/src/main.cpp b/runtime/src/main.cpp
+index 3bc486da..40724bb5 100644
+--- a/runtime/src/main.cpp
++++ b/runtime/src/main.cpp
+@@ -3108,6 +3108,9 @@ static std::filesystem::path exe_dir_from_argv(const char* argv0) {
+     namespace fs = std::filesystem;
+     std::error_code ec;
+     fs::path exe_dir;
++    // A title whose program folder is not where the player's files belong names
++    // that folder itself (PSX_DATA_DIR, set by its launcher before main() goes on).
++    if (const char* data = std::getenv("PSX_DATA_DIR"); data && data[0]) return fs::path(data);
+ #ifdef _WIN32
+     // Authoritative: the real image path, regardless of how we were invoked.
+     {
+@@ -20428,7 +20431,16 @@ static const PsxRuntimeMenuHost kRuntimeMenuHost = {
+     nullptr, runtime_menu_setting_get, runtime_menu_setting_set, runtime_menu_setting_enabled,
+ };
+ 
++#ifdef PSX_TITLE_LAUNCHER
++/* The title's own launcher: runs before anything else, may replace the
++ * arguments, and ends the program when it returns 0 or more. */
++extern "C" int psx_title_launcher(int* argc, char*** argv);
++#endif
++
+ int main(int argc, char** argv) {
++#ifdef PSX_TITLE_LAUNCHER
++    if (const int code = psx_title_launcher(&argc, &argv); code >= 0) return code;
++#endif
+     psx_disc_warning_set("");
+     g_main_argc = argc;
+     g_main_argv = argv;
