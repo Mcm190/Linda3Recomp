@@ -28,6 +28,11 @@
 
 namespace fs = std::filesystem;
 
+extern "C" {
+extern const unsigned char linda3_icon[];  // made from launcher/art by CMake
+extern const unsigned linda3_icon_size;
+}
+
 namespace menu {
 namespace {
 
@@ -76,8 +81,10 @@ struct Row {
     float level = -1;                 // 0 to 1: drawn as a bar
 };
 
+// Where options.ini and PSXRecomp's own files are: beside the program, or the game folder that the launcher chose.
 fs::path program_folder() {
-    const char *p = SDL_GetBasePath();
+    const char *p = SDL_getenv_unsafe("PSX_DATA_DIR");  // (SDL_getenv has the variables from when SDL started)
+    if (!p || !*p) p = SDL_GetBasePath();
     return p ? fs::path(reinterpret_cast<const char8_t *>(p)) : fs::path();
 }
 
@@ -99,6 +106,7 @@ public:
     int attach(SDL_Window *window, const PsxMenuHost *host) {
         std::lock_guard l(lock_);
         window_ = window, host_ = host;
+        if (SDL_Surface *icon = SDL_LoadPNG_IO(SDL_IOFromConstMem(linda3_icon, linda3_icon_size), true)) SDL_SetWindowIcon(window_, icon), SDL_DestroySurface(icon);
         if (!load_gl()) return 0;
         const bool first = !fs::exists(program_folder() / "options.ini");
         read_options();

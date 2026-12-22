@@ -1,0 +1,11 @@
+# Turns files into a C file. cmake -DOUT=<file> "-DFILES=<name>=<path>,<name>=<path>..." -P embed.cmake
+set(text "")
+string(REPLACE "," ";" FILES "${FILES}")
+foreach(pair IN LISTS FILES)
+    string(REGEX MATCH "^([^=]+)=(.+)$" pair "${pair}")
+    set(name "${CMAKE_MATCH_1}")
+    file(READ "${CMAKE_MATCH_2}" hex HEX)
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," hex "${hex}")
+    string(APPEND text "const unsigned char ${name}[] = {${hex}};\nconst unsigned ${name}_size = sizeof ${name};\n")
+endforeach()
+file(WRITE "${OUT}" "${text}")

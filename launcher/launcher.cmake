@@ -5,7 +5,8 @@ set(LINDA3_VERSION_SUFFIX "" CACHE STRING "Added to the version, for example -de
 set(LINDA3_ZIG "" CACHE FILEPATH "The zig program that is shipped (tools/fetch_zig.sh)")
 set(LINDA3_ZIG_LIB "${CMAKE_CURRENT_SOURCE_DIR}/build/zig/lib" CACHE PATH "Its lib folder: the compiler's own headers")
 
-target_sources(psx-runtime PRIVATE launcher/launcher.cpp launcher/builder.cpp launcher/disc.cpp launcher/module_code.cpp launcher/window.cpp)
+linda3_embed(launcher_art.c linda3_art_sky=launcher/art/sky.png linda3_art_far=launcher/art/far.png linda3_art_near=launcher/art/near.png linda3_art_herd=launcher/art/herd.png)
+target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/launcher_art.c" launcher/launcher.cpp launcher/builder.cpp launcher/disc.cpp launcher/module_code.cpp launcher/window.cpp)
 target_include_directories(psx-runtime PRIVATE launcher src/game_link src/menu)
 target_compile_definitions(psx-runtime PRIVATE PSX_TITLE_LAUNCHER "LINDA3_VERSION=\"${LINDA3_VERSION}${LINDA3_VERSION_SUFFIX}\"")
 set(app "${CMAKE_BINARY_DIR}/app")

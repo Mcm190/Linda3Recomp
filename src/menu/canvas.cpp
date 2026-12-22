@@ -45,17 +45,25 @@ void Canvas::blend(int x, int y, Color c, unsigned alpha) {
     p[3] = static_cast<uint8_t>(out);
 }
 
-void Canvas::box(float x, float y, float bw, float bh, float radius, Color c) {
+// `cover` gives how much of a pixel is filled from how far its middle is outside the box with round corners.
+template <class Cover> void Canvas::shape(float x, float y, float bw, float bh, float radius, Color c, Cover cover) {
     radius = std::min({radius, bw / 2, bh / 2});
     const int x0 = std::max(0, static_cast<int>(x)), y0 = std::max(0, static_cast<int>(y));
     const int x1 = std::min(w, static_cast<int>(std::ceil(x + bw))), y1 = std::min(h, static_cast<int>(std::ceil(y + bh)));
     for (int py = y0; py < y1; ++py)
         for (int px = x0; px < x1; ++px) {
-            // How far the pixel's middle is outside the box with round corners.
             const float dx = std::fabs(px + 0.5f - (x + bw / 2)) - (bw / 2 - radius), dy = std::fabs(py + 0.5f - (y + bh / 2)) - (bh / 2 - radius);
             const float out = std::hypot(std::max(dx, 0.0f), std::max(dy, 0.0f)) + std::min(std::max(dx, dy), 0.0f) - radius;
-            blend(px, py, c, static_cast<unsigned>(std::clamp(0.5f - out, 0.0f, 1.0f) * 255));
+            blend(px, py, c, static_cast<unsigned>(std::clamp(cover(out), 0.0f, 1.0f) * 255));
         }
+}
+
+void Canvas::box(float x, float y, float bw, float bh, float radius, Color c) {
+    shape(x, y, bw, bh, radius, c, [](float out) { return 0.5f - out; });
+}
+
+void Canvas::frame(float x, float y, float bw, float bh, float radius, float line, Color c) {
+    shape(x, y, bw, bh, radius, c, [line](float out) { return std::min(0.5f - out, out + line + 0.5f); });
 }
 
 void Canvas::image(float x, float y, float bw, float bh, const uint32_t *argb, int iw, int ih) {
@@ -93,7 +101,7 @@ int next_code(const std::string &s, std::size_t &i) {
 }
 }  // namespace
 
-float Canvas::text(float x, float y, float size, const std::string &s, Color c, Weight weight) {
+float Canvas::text(float x, float y, float size, const std::string &s, Color c, Weight weight, float spacing) {
     const int px = std::max(6, static_cast<int>(std::lround(size)));
     const stbtt_fontinfo &f = fonts_->face[weight == Weight::bold];
     int ascent = 0;
@@ -105,15 +113,15 @@ float Canvas::text(float x, float y, float size, const std::string &s, Color c, 
         const int gx = static_cast<int>(std::lround(at)) + g.x;
         for (int j = 0; j < g.h; ++j)
             for (int k = 0; k < g.w; ++k) blend(gx + k, base + g.y + j, c, g.alpha[j * g.w + k]);
-        at += g.advance;
+        at += g.advance + spacing;
     }
     return at - x;
 }
 
-float Canvas::width(float size, const std::string &s, Weight weight) {
+float Canvas::width(float size, const std::string &s, Weight weight, float spacing) {
     const int px = std::max(6, static_cast<int>(std::lround(size)));
     float at = 0;
-    for (std::size_t i = 0; i < s.size();) at += glyph(weight, px, next_code(s, i)).advance;
+    for (std::size_t i = 0; i < s.size();) at += glyph(weight, px, next_code(s, i)).advance + spacing;
     return at;
 }
 

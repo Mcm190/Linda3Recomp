@@ -25,7 +25,7 @@ public:
     explicit Image(const fs::path &p) : file_(p, std::ios::binary) {
         if (!file_) throw Unreadable{"The disc image can't be opened."};
         const std::string volume = sector(16);
-        if (volume.compare(1, 5, "CD001") != 0) throw Unreadable{"This isn't a PlayStation disc image."};
+        if (volume.compare(1, 5, "CD001") != 0) throw Unreadable{"This isn't a PlayStation disc image (.cue with .bin)."};
         walk(number(volume, 156 + 2), number(volume, 156 + 10), 0);
     }
 
@@ -48,7 +48,7 @@ private:
         file_.seekg(static_cast<std::streamoff>(n) * static_cast<std::streamoff>(kSector));
         file_.read(raw.data(), static_cast<std::streamsize>(kSector));
         if (file_.gcount() != static_cast<std::streamsize>(kSector) || raw.compare(0, 12, sync) != 0)
-            throw Unreadable{"This isn't a raw .bin disc image (2352 bytes a sector), or it is cut short."};
+            throw Unreadable{"This isn't a PlayStation disc image (.cue with .bin), or part of it is missing."};
         return raw.substr(kHeader, kData);
     }
     std::string read(std::uint32_t start, std::uint32_t size) {

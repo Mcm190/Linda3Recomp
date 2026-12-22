@@ -9,6 +9,7 @@ struct Setup {
     std::string program_dir;
     std::string message;          // shown when the window opens
     bool build_and_play = false;  // no questions: build with a progress bar, then play
+    bool hidden = false;          // the window is not shown, for tests
 };
 enum class SetupResult { play, quit, no_window };
 SetupResult run_setup(Setup &setup);  // `play`: the disc is right and the game is built

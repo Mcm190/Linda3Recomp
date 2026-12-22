@@ -173,6 +173,7 @@ int start(std::vector<std::string> &args) {
         if (!rom.empty()) s.disc = rom;
     }
     if (flag("--prepare")) return prepare(s);
+    s.hidden = std::find(args.begin(), args.end(), "--hidden-window") != args.end();
 
     std::string why;
     DiscFiles files;
