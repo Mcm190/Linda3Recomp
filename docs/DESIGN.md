@@ -7,7 +7,7 @@
 - **The options menu and the launcher are this project's own.** The launcher only asks where the disc image is and where to build; everything else is in the menu inside the game (`src/menu/`).
 - **Releases have no game code.** The program that is shipped (`launcher/`, target `linda3_app`) is the runtime without the game. On the player's PC it checks the disc, translates the code with PSXRecomp's recompiler, compiles it with Zig's Clang (in `builder/`) and links `linda3_game.so` or `.dll`. `src/game_link/` loads that and passes 11 functions on to it; the library takes what it needs from the program (Linux: `--dynamic-list`; Windows: an import library, which is why the program has to be called `Linda3Recomp.exe`).
 - **The game folder** holds everything that is made or changed: `game/` (the built library), `saves/`, `logs/`, `options.ini`, `keybinds.ini`, `input.ini`. The program's own folder is only read, so it can be an AppImage.
-- **What is built is checked:** the image's CRC-32, and a stamp of the disc, the builder and the program, so that an update builds again by itself.
+- **What is built is checked:** the image's CRC-32 first, and afterwards a stamp of the builder's files and flags, so that an update builds again by itself.
 - **RecompLauncher** uses `--prepare` (prints `progress 0.123 text`; exit codes: 2 disc unreadable, 3 another game, 4 cancelled, 5 not built) and then `--no-launcher`.
 
 ## Tests without disturbing anybody
