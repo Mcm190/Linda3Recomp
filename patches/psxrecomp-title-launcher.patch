@@ -29,3 +29,19 @@ index 3bc486da..40724bb5 100644
      psx_disc_warning_set("");
      g_main_argc = argc;
      g_main_argv = argv;
+diff --git a/runtime/src/psx_keybinds.c b/runtime/src/psx_keybinds.c
+index 6995cdb1..ec2727cc 100644
+--- a/runtime/src/psx_keybinds.c
++++ b/runtime/src/psx_keybinds.c
+@@ -216,6 +216,11 @@ static int path_is_directory(const char *path) {
+ /* Resolve keybinds.ini alongside exe_path. exe_path may be a file (argv[0] /
+  * the exe) or a directory (the exe dir the launcher passes) — either works. */
+ static void derive_ini_path(const char *exe_path) {
++    const char *data = getenv("PSX_DATA_DIR");  /* see exe_dir_from_argv in main.cpp */
++    if (data && data[0]) {
++        snprintf(s_ini_path, sizeof(s_ini_path), "%s/keybinds.ini", data);
++        return;
++    }
+     if (!exe_path || !*exe_path) {
+         strcpy(s_ini_path, "keybinds.ini");
+         return;

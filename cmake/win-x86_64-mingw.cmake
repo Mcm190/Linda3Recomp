@@ -12,4 +12,6 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
-set(CMAKE_CXX_FLAGS_INIT "-include cstdlib -include system_error")  # which PSXRecomp forgets in a few files
+set(CMAKE_CXX_FLAGS_INIT "-include cstdlib -include exception -include system_error -include algorithm")  # which PSXRecomp forgets in a few files
+set(CMAKE_DLLTOOL "${mingw}/bin/llvm-dlltool" CACHE FILEPATH "")
+set(CMAKE_EXE_LINKER_FLAGS_INIT "-static")  # no DLLs beside the programs
