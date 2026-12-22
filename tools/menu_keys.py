@@ -36,21 +36,25 @@ with open(out / "run.log", "wb") as log:
             time.sleep(0.1)
         if o.load is not None:
             print("load", c("savestate", op="load", slot=o.load)); time.sleep(1.5); print(c("savestate_status"))
+        kind = ""
         for s in o.steps:
-            if game.poll() is not None: print("the game ended:", game.returncode); break
+            if game.poll() is not None and not (o.wrapper and kind == "restart"): print("the game ended:", game.returncode); break
             kind, _, rest = s.partition(":")
+            if kind not in ("restart", "wait"): last = c("frame")["frame"]
             if kind == "shot":
                 q = c("present_shot_seq")["seq"]; c("present_shot", path=o.picture_prefix + str(out / f"{rest}.png"))
                 for _ in range(200):
                     if c("present_shot_seq")["seq"] != q: break
                     time.sleep(0.01)
             elif kind == "restart":
-                before, end = c("frame")["frame"], time.time() + 60
-                while time.time() < end:
+                before, end = None, time.time() + 60
+                while time.time() < end:  # the count of frames falls back when it starts again, and then has to come up to --start
                     try:
-                        if o.start <= c("frame")["frame"] < before: break
-                    except (OSError, KeyError, ValueError): pass
-                    time.sleep(0.1)
+                        at = c("frame")["frame"]
+                        if at < last or before is not None: before = at
+                        if before is not None and at >= o.start: break
+                    except (OSError, KeyError, ValueError): before = 0  # the old program has gone
+                    time.sleep(0.05)
                 else: print("did not start again"); ok = False
             elif kind == "wait": time.sleep(float(rest))
             elif kind == "state": print(json.dumps(c("menu_host")), c("frame")["frame"])
