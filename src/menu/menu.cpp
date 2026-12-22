@@ -46,6 +46,7 @@ struct Options {
     int stretch = 0;         // 1: the 4:3 picture is stretched to 16:9
     int vsync = 1;
     int volume = 100;
+    int pad_background = 0;  // 1: the controller also works while another window is in front
     int width = 0, height = 0;  // the window's; 0: not chosen yet
 };
 struct Choice { int value; const char *name; };
@@ -108,14 +109,13 @@ public:
         window_ = window, host_ = host;
         if (SDL_Surface *icon = SDL_LoadPNG_IO(SDL_IOFromConstMem(linda3_icon, linda3_icon_size), true)) SDL_SetWindowIcon(window_, icon), SDL_DestroySurface(icon);
         if (!load_gl()) return 0;
-        const bool first = !fs::exists(program_folder() / "options.ini");
-        read_options();
-        if (first) {
+        if (!read_options()) {
             for (int i = 0; i < kButtonCount; ++i) bind(i, kLayouts[0].key[i]);
             psx_keybinds_save();
             write_options();
         }
         read_pad();
+        apply_pad_background();
         apply_video();
         apply_shape(), apply_movie_shape();
         if (options_.window == 0 && options_.width) SDL_SetWindowSize(window_, options_.width, options_.height);
@@ -185,27 +185,32 @@ public:
 
 private:
     // --- options ---
-    void read_options() {
+    // False when the menu has never written the file: another launcher can have made it, with some of the options.
+    bool read_options() {
+        bool ours = false;
         std::ifstream f(program_folder() / "options.ini");
         for (std::string l; std::getline(f, l);) {
             const auto eq = l.find('=');
             if (eq == std::string::npos) continue;
             const std::string k = l.substr(0, eq);
             const int v = std::atoi(l.c_str() + eq + 1);
+            ours = ours || k == "width";
             if (k == "window") options_.window = std::clamp(v, 0, 2);
             if (k == "resolution" && psx_ir_value_valid(v)) options_.resolution = v;
             if (k == "stretch_16_9") options_.stretch = v != 0;
             if (k == "vsync") options_.vsync = std::clamp(v, -1, 2);
             if (k == "width") options_.width = v >= 320 && v <= 16384 ? v : 0;
             if (k == "height") options_.height = v >= 240 && v <= 16384 ? v : 0;
+            if (k == "pad_background") options_.pad_background = v != 0;
             if (k == "volume") options_.volume = std::clamp(v, 0, 100);
         }
         if (!options_.width || !options_.height) options_.width = options_.height = 0;
+        return ours;
     }
     void write_options() const {
         std::ofstream(program_folder() / "options.ini", std::ios::trunc)
             << "window=" << options_.window << "\nresolution=" << options_.resolution << "\nstretch_16_9=" << options_.stretch << "\nvsync=" << options_.vsync
-            << "\nvolume=" << options_.volume << "\nwidth=" << options_.width << "\nheight=" << options_.height << "\n";
+            << "\nvolume=" << options_.volume << "\npad_background=" << options_.pad_background << "\nwidth=" << options_.width << "\nheight=" << options_.height << "\n";
     }
     void apply_video() {
         PsxHostVideoSettings v{};
@@ -213,6 +218,7 @@ private:
         v.fullscreen = options_.window, v.internal_resolution = options_.resolution, v.vsync = options_.vsync;
         host_->video_apply(&v);
     }
+    void apply_pad_background() { SDL_SetHintWithPriority(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, options_.pad_background ? "1" : "0", SDL_HINT_OVERRIDE); }
     // The renderer keeps movies at a base shape of their own. Changing that one drops the picture held behind the menu, so it waits
     // until the menu closes.
     void apply_shape() { gl_renderer_set_display_aspect(options_.stretch ? 16 : 4, options_.stretch ? 9 : 3); }
@@ -348,7 +354,7 @@ private:
             add("Reset display options", "", "Puts this page back to how it came.", [this] {
                 const Options old = options_;
                 options_ = Options{};
-                options_.volume = old.volume;
+                options_.volume = old.volume, options_.pad_background = old.pad_background;
                 apply_video(), apply_shape();
                 window_height(720);
                 write_options();
@@ -384,6 +390,7 @@ private:
         case kController:
             for (int i = 0; i < kButtonCount; ++i)
                 add(kButtons[i].name, capture_ == i ? "Press a button..." : pad_name(pad_[i]), "Choose, then press the new button on the controller. Escape cancels.", [this, i] { capture_ = i; });
+            pick("Works in the background", kOnOff, options_.pad_background, "On: the controller also plays while another window is in front.", [this] { apply_pad_background(); });
             add("Reset controller", "", "Puts every button back to its usual place.", [this] {
                 for (int i = 0; i < kButtonCount; ++i) pad_[i] = kButtons[i].pad_default;
                 write_pad();

@@ -1,0 +1,37 @@
+# Builds the Linux AppImage and the Windows zip. Neither contains game code: the program builds it on the player's PC from their own
+# disc (launcher/builder.cpp), so no disc is needed here. A manual run keeps both as workflow artifacts.
+name: Build
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ linux, windows ]
+    steps:
+      - uses: actions/checkout@v4
+      - name: No game files
+        run: "! git ls-files | grep -iE '(^|/)scps|\\.(bin|cue|exe|mcd|pst)$'"
+      - run: tools/ubuntu_packages.sh ${{ matrix.platform }}
+      - run: tools/build_release.sh ${{ matrix.platform }} "$(cat VERSION)-dev.${GITHUB_SHA::7}" dist
+      - name: The AppImage starts
+        if: matrix.platform == 'linux'
+        run: |
+          mkdir try && cd try && ../dist/*.AppImage --appimage-extract > /dev/null
+          ./squashfs-root/AppRun --version
+          ! ./squashfs-root/AppRun --prepare --data "$PWD/data dir" --rom=../README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: |
+            dist/*.AppImage
+            dist/*.zip
+          if-no-files-found: error
+          compression-level: 0

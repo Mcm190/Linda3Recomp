@@ -57,6 +57,27 @@ file(GLOB compiler_headers "${LINDA3_ZIG_LIB}/include/stdint.h" "${LINDA3_ZIG_LI
 if(LINDA3_ZIG)
     set(copy_zig COMMAND ${CMAKE_COMMAND} -E copy_if_different "${LINDA3_ZIG}" "${app}/builder")
 endif()
+# The licences: licenses/, and PSXRecomp's own with those of all that is in it.
+set(copy_licenses COMMAND ${CMAKE_COMMAND} -E copy_directory "${source}/licenses" "${PSXRECOMP_ROOT}/runtime/licenses" "${app}/licenses")
+foreach(file IN ITEMS LICENSE PERMISSIONS.md)
+    list(APPEND copy_licenses COMMAND ${CMAKE_COMMAND} -E copy_if_different "${PSXRECOMP_ROOT}/${file}" "${app}/licenses/psxrecomp-${file}")
+endforeach()
+foreach(name IN ITEMS fmt rabbitizer ELFIO toml11)
+    file(GLOB file "${PSXRECOMP_ROOT}/recompiler/lib/${name}/LICENSE*")
+    list(APPEND copy_licenses COMMAND ${CMAKE_COMMAND} -E copy_if_different "${file}" "${app}/licenses/${name}-LICENSE.txt")
+endforeach()
+file(GLOB cores "${PSXRECOMP_ROOT}/external/shared-cores/*/LICENSE" "${PSXRECOMP_ROOT}/lib/retcomm-rbengine/LICENSE")
+foreach(file IN LISTS cores)
+    get_filename_component(core "${file}" DIRECTORY)
+    get_filename_component(name "${core}" NAME)
+    list(APPEND copy_licenses COMMAND ${CMAKE_COMMAND} -E copy_if_different "${file}" "${app}/licenses/${name}-LICENSE.txt")
+    foreach(more IN ITEMS LICENSES licenses)
+        if(IS_DIRECTORY "${core}/${more}")
+            list(APPEND copy_licenses COMMAND ${CMAKE_COMMAND} -E copy_directory "${core}/${more}" "${app}/licenses/${name}")
+        endif()
+    endforeach()
+endforeach()
+
 add_custom_target(linda3_app ALL
     COMMAND ${CMAKE_COMMAND} -E make_directory "${app}/builder/runtime" "${app}/builder/compiler" "${app}/builder/module" "${app}/bios" "${app}/licenses"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:psx-runtime> "${app}"
@@ -70,9 +91,7 @@ add_custom_target(linda3_app ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${source}/aot/module" "${app}/builder/module"
     COMMAND ${CMAKE_COMMAND} -DIN=game.toml "-DOUT=${app}" -P launcher/game_toml.cmake
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${PSXRECOMP_ROOT}/bios/openbios.bin" "${PSXRECOMP_ROOT}/bios/OpenBIOS.LICENSE" "${app}/bios"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PSXRECOMP_ROOT}/runtime/licenses" "${app}/licenses"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${PSXRECOMP_ROOT}/LICENSE" "${app}/licenses/psxrecomp-LICENSE"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${PSXRECOMP_ROOT}/PERMISSIONS.md" "${app}/licenses/psxrecomp-PERMISSIONS.md"
+    ${copy_licenses}
     WORKING_DIRECTORY "${source}" VERBATIM)
 if(WIN32)
     add_custom_command(TARGET linda3_app POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_BINARY_DIR}/host.lib" "${app}/builder")
