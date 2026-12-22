@@ -4,7 +4,21 @@ A static recompilation of **Linda3 Again** (PlayStation, SCPS-10039) with the En
 
 ![The overworld in the rain](docs/images/overworld.jpg)
 
-**No game code or data is in this repository**, and none will be in any release. You need your own disc image with the translation applied.
+**No game code or data is in this repository**, and none will be in any release. You need your own copy of the game.
+
+## The exact version needed
+
+**Linda3 Again for the PlayStation, Japan, SCPS-10039, with the English fan translation v0.95.9 already applied.** It has to be exactly this. The untranslated Japanese disc, another version of the translation, and the PC Engine and Saturn games will not work.
+
+| | |
+|---|---|
+| Format | `.bin` + `.cue`, one track, 2352 bytes a sector (not `.iso` or `.chd`) |
+| Size of the `.bin` | 733,026,672 bytes |
+| CRC-32 | `6a972dbb` |
+| MD5 | `10b44bffbbbc19fc43936389c65a5d40` |
+| SHA-1 | `31a56875d449c0ed89cf0d766d7777a5b95b7219` |
+
+`python3 tools/linda3disc.py check YOUR.cue` tells you whether yours is the right one.
 
 **There is no release yet**: the launcher and the packages are still to be made. See [Status](#status).
 

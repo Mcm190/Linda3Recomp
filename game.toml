@@ -23,6 +23,8 @@ memcard_dir = "saves"
 renderer = "opengl"
 aspect_ratio = "4:3"
 internal_resolution = "4k"
+# The movies fill all 320 columns; by default the last 8 of every movie are hidden.
+depth24_trailing_margin = 0
 
 # The game keeps StartPAD's answer (0x800B8EC4) and reads the controller only if it is not 0; otherwise it calls StartPAD again every
 # frame. OpenBIOS answers 0, and each StartPAD hands VBlank back to the BIOS, so the game waited forever for its next frame.
