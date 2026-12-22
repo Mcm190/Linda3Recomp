@@ -25,6 +25,7 @@ ROOMS, ROOM_COUNT, ROOM = 0x800B903C, 0x800B936C, 0x800B915C  # five bytes each:
 CAMERA, BOUNDS, FOLLOWED_X, FOLLOWED_Y, FOLLOWED = 0x800C2348, 0x800B9244, 0x800B8FC4, 0x800B8FCC, 0x800B951C
 PLACE_X, PLACE_Y = 0x800BC6C4, 0x800BC860  # of each person, in quarter tiles
 BLOCKS, BLOCKS_WAITING = 0x800BC0F8, 0x801FBC6C  # which 16 x 16 tile pieces of the map are in memory
+SOUND_DONE, SOUND_PLAYS, WAIT_FOR_SOUND = 0x800BFEEB, 0x800B8DAC, 0x80068BDC  # of the voices streamed from the disc
 MAP = 0x800B9430  # four layers of 64 x 64 tiles, which wrap around
 MOVIES = [n for n in range(1, 25) if n != 23]
 
@@ -82,6 +83,11 @@ class Game:
             if time.time() > end: raise TimeoutError("the quick save did not load")
             time.sleep(0.03)
         if not status["last_ok"]: raise ValueError("the quick save does not fit this build: make a new one")
+        if self.read(SOUND_DONE, 1) == self.read(SOUND_PLAYS, 1) == b"\0":
+            # Saved after an area change cut a voice off: that scene must stay frozen, but nothing later may wait for the same voice.
+            for i in range(min(self.word(TASK_COUNT), 64)):
+                if self.word(TASKS + i * 16) == WAIT_FOR_SOUND: self.write(TASKS + i * 16, bytes(4))
+            self.write(SOUND_DONE, b"\1")
         self.frames(10)
 
     def go(self, area, entry, movie=0):

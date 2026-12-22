@@ -29,6 +29,7 @@ A static recompilation of **Linda3 Again** (PlayStation, SCPS-10039) with the En
 | ![OzSAT](docs/images/ozsat.jpg) | ![The forest from above](docs/images/overworld-forest.jpg) |
 | ![Snow](docs/images/snow.jpg) | ![A hospital ward](docs/images/hospital.jpg) |
 | ![At home](docs/images/home.jpg) | ![A movie](docs/images/movie.jpg) |
+| ![A battle against a Madam Rose](docs/images/battle.jpg) | ![The doctor has advice](docs/images/dialogue.jpg) |
 
 ### Stretch to 16:9
 
@@ -58,7 +59,7 @@ Escape, F1 or both stick buttons (L3 + R3) open them at any time.
 - [x] The options menu in the game: display (4K, window size, full screen, VSync), sound, keyboard, controller, quick saves, memory cards
 - [x] "Stretch to 16:9", off by default
 - [x] A tool that visits the game's areas and movies and takes pictures of them, to find drawing faults
-- [ ] Longer play: battles, saving and loading in the game, the other scenarios
+- [ ] Longer play: more battles, saving and loading in the game, the other scenarios
 - [ ] The launcher: where the disc image is and where to build
 - [ ] Packages for Linux and Windows, RecompLauncher (`recomplauncher.json` is a draft)
 
