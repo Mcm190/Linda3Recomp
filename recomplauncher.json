@@ -1,0 +1,93 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Linda3 Again Recompiled",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Linda3 Again (English v0.95.9) disc image (.cue or .bin)",
+      "help": "The PlayStation game SCPS-10039 with the English fan translation, v0.95.9, already applied (699 MB).",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "cue",
+            "bin"
+          ]
+        }
+      ],
+      "check": {
+        "iso9660": "SCPS_100.39"
+      },
+      "dumps": [
+        {
+          "name": "Linda3 Again (English v0.95.9)",
+          "size": 733026672,
+          "crc32": "6a972dbb"
+        }
+      ]
+    }
+  ],
+  "start": {
+    "program": [
+      "Linda3Recomp.exe",
+      "AppRun"
+    ],
+    "args": [
+      "--no-launcher",
+      "--data",
+      "{data}",
+      "--rom={input:game}"
+    ]
+  },
+  "prepare": {
+    "program": [
+      "Linda3Recomp.exe",
+      "AppRun"
+    ],
+    "args": [
+      "--prepare",
+      "--data",
+      "{data}",
+      "--rom={input:game}"
+    ],
+    "label": "Build the game from your disc",
+    "done": [
+      "{data}/game/linda3_game.stamp"
+    ]
+  },
+  "saves": [
+    "{data}/saves"
+  ],
+  "folders": {
+    "game": [
+      {
+        "path": "{data}/game"
+      }
+    ],
+    "saves": [
+      {
+        "path": "{data}/saves"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/logs"
+      }
+    ]
+  },
+  "exit_codes": {
+    "2": "That disc image can't be read. Use the .cue or .bin of your disc.",
+    "3": "That's a different game or version. This needs Linda3 Again (English v0.95.9).",
+    "4": "Building the game was cancelled.",
+    "5": "The game couldn't be built or loaded. setup.log in the game's data folder says why."
+  },
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Memory cards",
+      "help": "Your memory card saves.",
+      "open": "saves"
+    }
+  ]
+}

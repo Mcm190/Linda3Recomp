@@ -1,0 +1,55 @@
+{
+  "schema": "psxrecomp AOT methods v1",
+  "game_id": "SCPS-10039",
+  "disc_hashes": {
+    "sha1": "31a56875d449c0ed89cf0d766d7777a5b95b7219"
+  },
+  "static_output": "generated/overlays_static.c",
+  "strict_bounds": true,
+  "expected_records": 1,
+  "images": [
+    {
+      "method": "fixed_address_files",
+      "files": [
+        "LINDA/SUBTITLE.DAT"
+      ],
+      "load_addr": "0x801D3800",
+      "allow_missing": true,
+      "entries": [
+        "0x801D38BC",
+        "0x801D38E0",
+        "0x801D3A98",
+        "0x801D3BC4",
+        "0x801D3C8C",
+        "0x801D3D70",
+        "0x801D9358",
+        "0x801E0B60",
+        "0x801E0B6C",
+        "0x801E0BEC",
+        "0x801E0BF8",
+        "0x801E0C08",
+        "0x801E0CE4",
+        "0x801E0D0C",
+        "0x801E0D2C",
+        "0x801E0D5C",
+        "0x801E0D74",
+        "0x801E0D8C",
+        "0x801E0DA4"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "method": "words",
+      "file": "SCPS_100.39",
+      "file_offset": "0x800",
+      "base": "0x80011000",
+      "values": {
+        "0x800B82BC": "0x3C05801D",
+        "0x800B82C8": "0x0C0080FB",
+        "0x800B82CC": "0x34A53800",
+        "0x800B831C": "0x0C02E0A8"
+      }
+    }
+  ]
+}

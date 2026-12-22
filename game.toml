@@ -1,0 +1,34 @@
+# Linda3 Again (English v0.95.9), for PSXRecomp a6a2d6d3
+[game]
+name = "Linda3 Again"
+id = "SCPS-10039"
+exe = "disc/SCPS_100.39"
+disc = "disc/linda3.cue"
+load_address = "0x80011000"
+entry_pc = "0x80013118"
+text_size = "0x000A8000"
+stack_base = "0x801FFFF0"
+
+[recompiler]
+seeds = "seeds/functions.txt"
+bios_config = "psxrecomp/bios/OpenBIOS.toml"
+out_dir = "generated"
+strict = true
+
+[runtime]
+window_title = "Linda3 Again Recompiled"
+memcard_dir = "saves"
+
+[video]
+renderer = "opengl"
+aspect_ratio = "4:3"
+internal_resolution = "4k"
+
+# The game keeps StartPAD's answer (0x800B8EC4) and reads the controller only if it is not 0; otherwise it calls StartPAD again every
+# frame. OpenBIOS answers 0, and each StartPAD hands VBlank back to the BIOS, so the game waited forever for its next frame.
+# beqz v0,0x80016420 becomes nop: the controller, started at 0x8001FA1C, is always read.
+[[recompiler.patch]]
+id = "linda3-pad-started"
+address = "0x80016334"
+expected = "0x1040003A"
+replacement = "0x00000000"

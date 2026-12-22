@@ -1,0 +1,16 @@
+# The game and everything made from it stays on this PC
+/Linda3 Again*/
+/disc/
+/generated/
+/local/
+/build*/
+/dist/
+/saves/
+*.bin
+*.cue
+*.chd
+__pycache__/
+/psxrecomp
+/recomp-ui
+psx_last_run_report.json
+psx_cps_exit_trace.json
