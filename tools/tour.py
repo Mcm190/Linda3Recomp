@@ -9,7 +9,7 @@ one. OUTDIR/AAA_N.png are the pictures, movies are MNN_SSS.png; OUTDIR/tour.json
 "stores" are camera rooms that only hold spare pictures of doors: no player gets there, and they are left out.
 A copy that stops answering is started again. Needs Pillow and numpy.
 """
-import argparse, json, os, shutil, struct, subprocess, sys, threading, time
+import argparse, contextlib, json, os, shutil, struct, subprocess, sys, threading, time
 from pathlib import Path
 
 import numpy
@@ -27,7 +27,9 @@ PLACE_X, PLACE_Y = 0x800BC6C4, 0x800BC860  # of each person, in quarter tiles
 BLOCKS, BLOCKS_WAITING = 0x800BC0F8, 0x801FBC6C  # which 16 x 16 tile pieces of the map are in memory
 SOUND_DONE, SOUND_PLAYS, WAIT_FOR_SOUND = 0x800BFEEB, 0x800B8DAC, 0x80068BDC  # of the voices streamed from the disc
 MAP = 0x800B9430  # four layers of 64 x 64 tiles, which wrap around
-MOVIES = [n for n in range(1, 25) if n != 23]
+# A hidden copy is silent, and leaves the controller alone: the framework reads it in the background too, so another game being played would move the player.
+QUIET = {"SDL_AUDIO_DRIVER": "dummy", "SDL_AUDIODRIVER": "dummy", "SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT": "0x0000/0x0000", "SDL_JOYSTICK_HIDAPI": "0"}
+MOVIES = range(1, 25)  # 23 is the second part of the file of 3
 
 
 def disc_areas():
@@ -45,7 +47,7 @@ class Game:
         self.process = subprocess.Popen(
             [options.exe.resolve(), "--no-launcher", "--game", options.config.resolve(), "--disc", play.ROOT / "disc/linda3.cue",
              "--memcard-dir", saves, "--debug-port", str(self.port)] + ["--hidden-window"] * options.hidden,
-            cwd=options.out, env=dict(os.environ, PSX_DEBUG_SERVER="1", PSX_OVERLAY="0", **({"SDL_AUDIO_DRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"} if options.hidden else {})), stdout=self.log, stderr=self.log)
+            cwd=options.out, env=dict(os.environ, PSX_DEBUG_SERVER="1", PSX_OVERLAY="0", **(QUIET if options.hidden else {})), stdout=self.log, stderr=self.log)
         end = time.time() + 40
         while time.time() < end:
             try:
@@ -85,15 +87,26 @@ class Game:
         if not status["last_ok"]: raise ValueError("the quick save does not fit this build: make a new one")
         if self.read(SOUND_DONE, 1) == self.read(SOUND_PLAYS, 1) == b"\0":
             # Saved after an area change cut a voice off: that scene must stay frozen, but nothing later may wait for the same voice.
-            for i in range(min(self.word(TASK_COUNT), 64)):
-                if self.word(TASKS + i * 16) == WAIT_FOR_SOUND: self.write(TASKS + i * 16, bytes(4))
-            self.write(SOUND_DONE, b"\1")
+            with self.held():
+                for i in range(min(self.word(TASK_COUNT), 64)):
+                    if self.word(TASKS + i * 16) == WAIT_FOR_SOUND: self.write(TASKS + i * 16, bytes(4))
+                self.write(SOUND_DONE, b"\1")
         self.frames(10)
 
     def go(self, area, entry, movie=0):
         for _ in range(100):  # two changes at once make the game unpack rubbish over its own memory
-            if not self.busy(): break
+            with self.held():  # the game must not touch its list of tasks between reading and writing it
+                if not self.busy(): return self.change(area, entry, movie)
             self.frames(5)
+        raise TimeoutError("an area change that never ends")
+
+    @contextlib.contextmanager
+    def held(self):
+        self("host_pause", on=1)
+        try: yield
+        finally: self("host_pause", on=0)
+
+    def change(self, area, entry, movie):
         number = area & 0xFF
         self.write(AREA_TABLE + number * 8, struct.pack("<HHI", entry[0], entry[1], entry[3]))
         base = max(room[0] for room in self.rooms if room[0] <= number)  # one without rooms is the map before it in another season or state
@@ -173,7 +186,7 @@ def visit(game, o, area, entry, note):
     for n, (index, place) in enumerate(rooms):
         for again in range(4):  # the move can come while the game unpacks a piece of the map: only what stays is a fault
             if index is not None:
-                game.stand(index, *place)
+                with game.held(): game.stand(index, *place)
                 game.frames(o.gap)
                 if game.empty() > 0.05: break  # not a place: maps keep the pictures of their opening doors in such "rooms"
             pictures = [game.shot(o.out / f"{area:03}.tmp.png") for _ in range(3)]
@@ -240,7 +253,7 @@ def main():
     areas, jobs = disc_areas(), []
     for w in o.what:
         if w == "all": jobs += [("area", n) for n in areas]
-        elif w == "movies": jobs += [("movie", n) for n in sorted(MOVIES, key=lambda n: -linda3disc.Disc(play.ROOT / "disc/linda3.cue").files[f"_RI{n:02}.STR"][1])]
+        elif w == "movies": jobs += [("movie", n) for n in sorted(MOVIES, key=lambda n: -linda3disc.Disc(play.ROOT / "disc/linda3.cue").files[f"_RI{3 if n == 23 else n:02}.STR"][1])]
         elif w.startswith("movie:"): jobs.append(("movie", int(w[6:])))
         else: jobs += [("area", n) for n in range(int(w.split("-")[0]), int(w.split("-")[-1]) + 1) if n in areas]
     done = [json.loads(l) for l in open(o.out / "tour.jsonl")] if (o.out / "tour.jsonl").exists() else []

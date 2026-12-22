@@ -42,7 +42,8 @@ Used by `tools/tour.py`, which visits all of them.
   a directory (12 letters, then the offset in the upper 24 bits), its script `PROG.BIN`, its map and tiles (`.RES`) and its people (`.OBJ`).
 - 0x8004012C copies the block of the scenario group (0x800B9330: 0, 1 or 2) to 0x801E9F58, eight bytes an entry, and fills gaps from block 2.
 - Changing area is the task 0x8002F208: area at 0x800B9464, plus 0x800B9514, entrance at 0x800B94E4. Tasks are 16 bytes each from 0x801F1F28, their number
-  is at 0x800B9180. The third word's lowest byte is a movie to play first (`_RInn.STR`).
+  is at 0x800B9180. The third word's lowest byte is a movie to play first (`_RInn.STR`). First and last frame of each movie: 0x8009F86C, four bytes each;
+  3 is only the first 577 frames of its file, and 23 is the rest of the same file.
 - The overworld maps are areas 0, 6, 12, 18, 22, 26, 30, 36 and 42. The numbers between them are the same map in another season, chosen with 0x800B9514.
   Other areas without camera rooms work the same way: 122 is 121 at night, for example.
 - Camera rooms: 750 entries of five bytes (area, left, top, right, bottom in tiles) at *0x800B903C. 0x80030060 finds the player's room, sets the camera's
