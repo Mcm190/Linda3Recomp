@@ -20,7 +20,7 @@
 | MD5 | `10b44bffbbbc19fc43936389c65a5d40` |
 | SHA-1 | `31a56875d449c0ed89cf0d766d7777a5b95b7219` |
 
-The launcher checks the image for you and says what is wrong if it is another one.
+The launcher checks the image for you and says what is wrong if it is another one. 
 
 ## Playing
 
