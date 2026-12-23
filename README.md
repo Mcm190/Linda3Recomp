@@ -1,4 +1,4 @@
-# Linda³ Again Recompiled
+# Linda³ Again Recompiled 
 
 **Linda³ Again** (PlayStation, 1997) in English, as a native program for Linux and Windows. This is a static recompilation, not an emulator with the game inside: all of the game's code, and the code of its English fan translation, is translated to C ahead of time and compiled for your PC, from your own disc image.
 
