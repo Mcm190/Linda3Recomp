@@ -1,0 +1,16 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Linda³ Again",
+  "wikidata": "Q11348653",
+  "system": "PS1",
+  "type": "recomp",
+  "project": "Linda³ Again Recompiled",
+  "status": "released",
+  "original": { "region": "Japan", "serial": "SCPS-10039", "sha1": "31a56875d449c0ed89cf0d766d7777a5b95b7219" },
+  "targets": ["Windows", "Linux"],
+  "toolchain": "Psxrecomp",
+  "approach": "Static recompilation of the game and its English fan translation to C; game code is built on the player's PC on first run",
+  "maintainers": [{ "name": "Mcm190", "link": "https://github.com/Mcm190" }],
+  "launchers": [{ "path": "recomplauncher.json" }],
+  "notes": "Needs the Japanese PlayStation release with the English fan translation v0.95.9 already applied. The SHA-1 is of that translated copy, not of the untouched Japanese disc."
+}
